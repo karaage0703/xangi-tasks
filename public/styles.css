@@ -216,7 +216,6 @@ body:has(.create-dialog[open]) { overflow: hidden; }
 .task-check:disabled { opacity: 1; cursor: default; }
 .task-card[data-status="closed"] .task-check::before { border-color: var(--accent); background: var(--accent-tint); }
 .task-card[data-status="closed"] h3 { color: var(--ink-muted); text-decoration: line-through; }
-.task-card[data-status="inbox"] .task-check::before,
 .task-card[data-execution-status="delegating"] .task-check::before,
 .task-card[data-execution-status="completing"] .task-check::before,
 .task-card[data-execution-status="failed"] .task-check::before { border-style: dotted; }

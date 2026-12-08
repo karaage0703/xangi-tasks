@@ -3,10 +3,14 @@
 ## Workflow
 
 <p>
+  <img src="../images/tasks-desktop.png" width="720" alt="Desktop UI with fictional tasks: categories, task list, and a detail pane for target dates, descriptions, and notes">
+</p>
+
+<p>
   <img src="../images/tasks-mobile.png" width="260" alt="Mobile UI with fictional tasks: the Open list, target dates, and task creation button">
 </p>
 
-Actual UI screenshot with fictional tasks, categories, and dates. On mobile, open task details from the list.
+These desktop and mobile screenshots show the actual UI with fictional tasks, categories, and dates. On mobile, open task details from the list. [Reproducing the screenshots](#reproducing-the-screenshots)
 
 1. Add and organize tasks.
 2. Copy the task link from its details.
@@ -66,7 +70,7 @@ npm run build
 
 ## Task status and deletion
 
-Review candidates in Inbox and accept them into Open. Manually created tasks also start in Open. Open contains unfinished tasks; Closed contains completed and dismissed tasks.
+Review candidates in Inbox and accept them into Open. For a candidate you have already handled, use the list check or the Complete button in details to move it directly to Closed. Manually created tasks also start in Open. Open contains unfinished tasks; Closed contains completed and dismissed tasks.
 
 Delete a task using the trash icon in its details. Running or dispatching tasks cannot be deleted. Deleting a task retains its xangi conversation history.
 
@@ -198,7 +202,7 @@ Run CLI regression tests with `npm run test:notion-cli` (requires uv).
 
 On desktop (901px and wider), drag the boundaries between categories, list and details. The list fills the remaining space. Focus a separator with Tab and use arrow keys (Shift for larger steps), Home/End, or double-click to reset. Widths persist per browser and are constrained on smaller windows to keep the list usable. Mobile retains its category drawer and full-screen details.
 
-## README screenshots
+## Reproducing the screenshots
 
 From the repository root, run the following to capture the real desktop UI (1440×960px) and mobile UI (390×844px) as `docs/images/tasks-desktop.png` and `docs/images/tasks-mobile.png`.
 

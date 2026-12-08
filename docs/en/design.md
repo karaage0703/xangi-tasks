@@ -48,6 +48,7 @@ API, storage and UI use the same lifecycle:
 
 ```text
 Inbox --open--> Open --close--> Closed (completed)
+Inbox --close---------------> Closed (completed)
 Inbox --dismiss-------------> Closed (dismissed)
 Closed --open--> Open
 
@@ -71,7 +72,7 @@ The browser and server share definitions and validation in `public/task-state.js
 - `PUT /api/tasks/:id`: edit title, description, notes, goal, external deadline, management date, repeat and category. Lifecycle changes use dedicated operations.
 - `POST /api/tasks/:id/open`: accept Inbox or reopen Closed as Open / idle.
 - `POST /api/tasks/:id/dismiss`: dismiss Inbox as Closed / idle with dismissed reason.
-- `POST /api/tasks/:id/close`: complete as Closed / idle with completed reason.
+- `POST /api/tasks/:id/close`: complete as Closed / idle with completed reason, including directly from Inbox.
 - `POST /api/tasks/:id/execution/start`: manually start Open as working.
 - `POST /api/tasks/:id/execution/reset`: reset Open execution to idle; does not reopen Closed.
 - `POST /api/tasks/:id/delegate`: dispatch to an agent or Project.

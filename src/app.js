@@ -55,6 +55,7 @@ export function createTaskServer({ store, connector, publicDir, pollIntervalMs =
     const operation = (async () => {
       const task = store.get(id);
       if (!task) throw new Error('Task not found');
+      if (task.status === 'inbox') return await store.complete(id);
       if (!['idle', 'working', 'running', 'review', 'completing', 'closed'].includes(taskPhase(task))) {
         throw new Error('この状態では完了にできません');
       }
