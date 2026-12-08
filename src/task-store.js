@@ -341,7 +341,7 @@ export class TaskStore {
     await this.#mutate((tasks) => {
       const task = tasks.find(t => t.id === id && !t.deletedAt);
       if (!task) throw new Error('Task not found');
-      if (!['idle', 'working', 'review', 'completing', 'closed'].includes(taskPhase(task))) throw new Error('この状態では完了にできません');
+      if (!['inbox', 'idle', 'working', 'review', 'completing', 'closed'].includes(taskPhase(task))) throw new Error('この状態では完了にできません');
       const now = new Date().toISOString();
       let nextTask = null;
       if (taskPhase(task) !== 'closed' && task.completionOriginPhase !== 'closed' && !task.nextTaskId && task.repeat) {

@@ -60,6 +60,7 @@ API・保存データ・画面で同じ名前を使います。画面のAllは�
 
 ```text
 Inbox --open--> Open --close--> Closed (completed)
+Inbox --close---------------> Closed (completed)
 Inbox --dismiss-------------> Closed (dismissed)
 Closed --open--> Open
 
@@ -83,7 +84,7 @@ working / review / failed --execution/reset--> idle
 - `PUT /api/tasks/:id`: タイトル・説明・メモ・目標日・実際の締切・繰り返し・カテゴリを編集。状態は専用APIで変更します。
 - `POST /api/tasks/:id/open`: Inboxの採用、またはClosedの再オープン。Open / idleへ移します。
 - `POST /api/tasks/:id/dismiss`: Inboxを却下。Closed / idle、理由はdismissed。
-- `POST /api/tasks/:id/close`: 完了。Closed / idle、理由はcompleted。
+- `POST /api/tasks/:id/close`: 完了。Inboxからも直接Closed / idleへ移せます。理由はcompleted。
 - `POST /api/tasks/:id/execution/start`: Openをworkingへ。
 - `POST /api/tasks/:id/execution/reset`: Openをidleへ。タスクの再オープンとは別の操作です。
 - `POST /api/tasks/:id/delegate`: エージェントまたはProjectへ依頼。

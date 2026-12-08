@@ -699,6 +699,38 @@ test('API exposes canonical Inbox/Open/Closed and rejects removed operation name
   assert.equal((await jsonRequest(app.baseUrl,'/api/inbox')).body.tasks.length,0);
 });
 
+test('API closes an Inbox item directly and preserves its category and source', async context => {
+  const app = await startTestApp();
+  context.after(app.close);
+  const category = await app.store.saveCollection('categories', { name: 'Work' });
+  const candidate = {
+    title: 'Already handled',
+    sourceText: 'Please handle this',
+    sourceKey: 'conversation:handled',
+    categoryId: category.id,
+  };
+  const create = () => jsonRequest(app.baseUrl, '/api/inbox', {
+    method: 'POST', body: JSON.stringify(candidate),
+  });
+  const { body: { task } } = await create();
+  const path = `/api/tasks/${task.id}/close`;
+  const close = () => jsonRequest(app.baseUrl, path, { method: 'POST' });
+  const closed = await close();
+  assert.equal(closed.response.status, 200);
+  assert.equal(closed.body.task.id, task.id);
+  assert.equal(closed.body.task.status, 'closed');
+  assert.equal(closed.body.task.executionStatus, 'idle');
+  assert.equal(closed.body.task.closedReason, 'completed');
+  assert.equal(closed.body.task.categoryId, category.id);
+  assert.deepEqual(closed.body.task.source, task.source);
+  assert.ok(closed.body.task.completedAt);
+  assert.equal(closed.body.nextTask, null);
+  assert.deepEqual(app.completions, []);
+  assert.equal((await close()).body.task.completedAt, closed.body.task.completedAt);
+  assert.equal((await create()).body.task.id, task.id);
+  assert.deepEqual((await jsonRequest(app.baseUrl, '/api/inbox')).body.tasks, []);
+});
+
 test('API persists separate dates and exposes date policy for summaries', async () => {
   const t = await startTestApp();
   try {

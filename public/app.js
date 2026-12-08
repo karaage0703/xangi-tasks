@@ -124,7 +124,7 @@ function renderTask(task, today) {
   row.classList.toggle('selected', task.id === state.selectedTaskId);
   const complete = actionButton(taskPhase(task) === 'closed' ? '✓' : '', task.status === 'closed' ? 'open' : 'close', task, 'task-check');
   complete.setAttribute('aria-label', `${task.title}を完了にする`);
-  complete.disabled = state.busy.has(task.id) || !['idle', 'working', 'running', 'review', 'closed'].includes(taskPhase(task));
+  complete.disabled = state.busy.has(task.id) || !['inbox', 'idle', 'working', 'running', 'review', 'closed'].includes(taskPhase(task));
   if (taskPhase(task) === 'closed') complete.setAttribute('aria-label', `${task.title}を未着手に戻す`);
   const open = actionButton('', 'show', task, 'task-open');
   const heading = element('h3', '', task.title);
@@ -180,7 +180,7 @@ function renderTaskActions(task) {
   if (['idle', 'working', 'review', 'failed', 'closed'].includes(taskPhase(task))) actions.append(actionButton('xangiへ依頼', 'delegate', task, 'primary'));
   if (['delegating', 'running', 'completing'].includes(taskPhase(task))) actions.append(actionButton('状態を同期', 'sync', task));
   if (task.status === 'closed') actions.append(actionButton('Openに戻す', 'open', task));
-  if (['idle', 'working', 'running', 'review'].includes(taskPhase(task))) actions.append(actionButton('完了', 'close', task, 'success'));
+  if (['inbox', 'idle', 'working', 'running', 'review'].includes(taskPhase(task))) actions.append(actionButton('完了', 'close', task, 'success'));
   actions.append(actionButton('詳細設定', 'edit', task));
   actions.append(actionButton('リンクをコピー', 'copy-link', task));
   if (task.xangiSessionId) {
