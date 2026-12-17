@@ -116,7 +116,7 @@ function actionButton(label, action, task, className = '') {
   return button;
 }
 
-function renderTask(task, today) {
+function renderTask(task) {
   const row = element('article', 'task-card');
   row.dataset.status = task.status;
   row.dataset.executionStatus = task.executionStatus;
@@ -323,7 +323,6 @@ async function saveQuickEdit() {
 }
 
 async function saveQuickDraft(draft) {
-  if (draft.saving) { draft.queued = true; return; }
   const { id } = draft.task;
   const edits = new Map(draft.edits);
   const payload = Object.fromEntries(edits);
@@ -335,7 +334,14 @@ async function saveQuickDraft(draft) {
     if (references.length) payload.description = [payload.description, ...references].filter(Boolean).join('\n');
   }
   const warning = dateOrderWarning({ ...draft.task, ...payload });
-  draft.error = 'title' in payload && !payload.title.trim() ? 'タイトルを入力してください' : warning;
+  const error = 'title' in payload && !payload.title.trim() ? 'タイトルを入力してください' : warning;
+  // Preview only validated changes. Polling and other actions still use saved tasks.
+  if (!error && 'targetDate' in payload && draft.previewTargetDate !== payload.targetDate) {
+    draft.previewTargetDate = payload.targetDate;
+    render();
+  }
+  if (draft.saving) { draft.queued = true; return; }
+  draft.error = error;
   if (draft.error) {
     if (state.selectedTaskId === id) renderQuickStatus(draft);
     else showToast(`「${draft.task.title}」の変更を保存できませんでした: ${draft.error}`);
@@ -349,6 +355,7 @@ async function saveQuickDraft(draft) {
     for (const [name, value] of edits) {
       if (draft.edits.get(name) === value) draft.edits.delete(name);
     }
+    delete draft.previewTargetDate;
     quickSaveRevision++;
     state.tasks = state.tasks.map(item => item.id === id ? task : item);
     if (state.selectedTaskId === id) {
@@ -359,6 +366,10 @@ async function saveQuickDraft(draft) {
     }
     render();
   } catch (error) {
+    if (draft.previewTargetDate !== undefined) {
+      delete draft.previewTargetDate;
+      render();
+    }
     draft.error = `保存できませんでした: ${error.message}`;
     if (state.selectedTaskId !== id) showToast(`「${draft.task.title}」の変更を${draft.error}`);
   } finally {
@@ -442,6 +453,16 @@ async function runTaskAction(id, action) {
   }
 }
 
+function visibleTasks(scopedTasks) {
+  const candidates = state.filter === 'inbox' ? state.tasks.filter(task => task.status === 'inbox') : scopedTasks;
+  return sortTasks(candidates.map(task => {
+    const targetDate = quickDrafts.get(task.id)?.previewTargetDate;
+    return targetDate === undefined ? task : { ...task, targetDate };
+  }).filter(task => state.filter === 'today'
+    ? task.status === 'open' && task.targetDate === renderedDate
+    : state.filter === 'all' || task.status === state.filter), state.sort);
+}
+
 function render() {
   if (dragging) return;
   loadViewOptions();
@@ -455,17 +476,22 @@ function render() {
   document.querySelector('#task-sort-direction').value = sortDirection;
   for (const input of document.querySelectorAll('[data-display]')) input.checked = state.display[input.dataset.display];
   const scopedTasks = state.tasks.filter(taskMatchesScope);
-  let visible = state.filter === 'inbox' ? state.tasks.filter(task => task.status === 'inbox') : scopedTasks.filter(task => state.filter === 'today' ? dateSummary(task).targetToday : state.filter === 'all' || task.status === state.filter);
-  visible = sortTasks(visible, state.sort);
+  const visible = visibleTasks(scopedTasks);
   const focused = grid.contains(document.activeElement) ? document.activeElement : null;
   const focusId = focused?.dataset.id;
   const focusAction = focused?.dataset.action;
   const focusIndex = focused ? [...grid.children].indexOf(focused.closest('.task-card')) : -1;
   const nextRows = new Map();
   const rows = visible.map(task => {
-    const signature = JSON.stringify([task, state.display, renderedDate, dateSummary(task), state.filter, state.selectedTaskId === task.id, state.busy.has(task.id), task.status === 'inbox' ? state.collections.categories : null]);
+    // Only compare fields used by renderTask. Descriptions and notes can be large.
+    const signature = JSON.stringify([
+      task.title, task.status, task.executionStatus, task.closedReason, task.targetDate,
+      task.deadlineStatus, task.deadlineAt, task.repeat, Boolean(task.error || task.titleSyncError),
+      state.display, renderedDate, state.selectedTaskId === task.id, state.busy.has(task.id),
+      task.status === 'inbox' && [task.categoryId, state.collections.categories],
+    ]);
     const cached = taskRows.get(task.id);
-    const row = cached?.signature === signature ? cached.row : renderTask(task, renderedDate);
+    const row = cached?.signature === signature ? cached.row : renderTask(task);
     nextRows.set(task.id, { signature, row });
     return row;
   });
