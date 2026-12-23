@@ -106,6 +106,8 @@ The first visit opens Open; later visits restore the last view. Copy link adds `
 
 Open tasks show progress such as idle, working or awaiting review. POST /api/tasks/:id/execution/start sets working; /execution/reset sets idle. Both keep the task Open. POST /api/tasks/:id/open accepts Inbox or reopens Closed.
 
+Cancelling a run returns the task to idle and keeps the conversation. Resetting a failed task to idle clears the execution error. Title sync errors remain visible.
+
 ## Authentication and storage
 
 Sign in to xangi and open xangi-tasks from Extensions. xangi manages the connection token.

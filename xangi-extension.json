@@ -4,7 +4,7 @@
   "displayName": "xangi-tasks",
   "icon": "assets/icon.svg",
   "description": "タスク・カテゴリを管理。リンクのtaskパラメータまたはIDでGET /api/tasks/<ID>?history=0、PUT /api/tasks/<ID>で取得・更新",
-  "version": "0.1.11",
+  "version": "0.1.12",
   "entrypoint": "scripts/xangi-extension",
   "runtime": {
     "kind": "managed-http"
