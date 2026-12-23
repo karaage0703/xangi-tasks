@@ -1,6 +1,6 @@
 import { taskPhase, phaseFields } from '../public/task-state.js';
 import assert from 'node:assert/strict';
-import { mkdtemp } from 'node:fs/promises';
+import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
@@ -821,4 +821,66 @@ test('goal dates cannot be saved after confirmed deadlines and rejected edits pr
     assert.equal(cleared.response.status, 200);
     assert.equal(cleared.body.task.deadlineAt, '');
   } finally { await t.close(); }
+});
+
+const conversationFields = {
+  xangiSessionId: 'existing-session',
+  conversationMode: true,
+  conversationAgentId: 'agent-1',
+  conversationProjectId: 'project-1',
+  titleSyncError: 'prior title warning',
+};
+
+function assertIdleAfterError(task) {
+  assert.equal(taskPhase(task), 'idle');
+  assert.equal(task.error, '');
+  for (const [key, value] of Object.entries(conversationFields)) assert.equal(task[key], value, key);
+}
+
+test('sync returns a user-cancelled conversation to idle and preserves its title warning', async context => {
+  const app = await startTestApp({
+    async readTaskSession() { return { state: 'idle', error: 'Request cancelled by user' }; },
+  });
+  context.after(app.close);
+  const task = await app.store.create({ title: 'Cancel during execution' });
+  await app.store.update(task.id, { ...phaseFields('running'), ...conversationFields });
+  const { response, body } = await jsonRequest(app.baseUrl, `/api/tasks/${task.id}/sync`, { method: 'POST', body: '{}' });
+  assert.equal(response.status, 200);
+  assertIdleAfterError(body.task);
+  assertIdleAfterError(app.store.get(task.id));
+});
+
+test('reload clears only user cancellations among existing failed tasks', async context => {
+  const app = await startTestApp();
+  context.after(app.close);
+  const cancelled = await app.store.create({ title: 'Cancelled' });
+  const failed = await app.store.create({ title: 'Failed' });
+  await writeFile(app.store.filePath, JSON.stringify([
+    { ...cancelled, ...phaseFields('failed'), ...conversationFields, error: 'Request cancelled by user' },
+    { ...failed, ...phaseFields('failed'), error: 'Connection lost' },
+  ]));
+  const reloaded = new TaskStore(app.store.filePath);
+  await reloaded.init();
+  assertIdleAfterError(reloaded.get(cancelled.id));
+  assert.equal(taskPhase(reloaded.get(failed.id)), 'failed');
+  assert.equal(reloaded.get(failed.id).error, 'Connection lost');
+});
+
+test('manual execution/reset clears a regular failure and preserves conversation and title warning', async context => {
+  const app = await startTestApp({
+    async readTaskSession() { return { state: 'idle', error: 'Connection lost' }; },
+  });
+  context.after(app.close);
+  const task = await app.store.create({ title: 'Reset after failure' });
+  await app.store.update(task.id, { ...phaseFields('running'), ...conversationFields });
+  const action = name => jsonRequest(app.baseUrl, `/api/tasks/${task.id}/${name}`, { method: 'POST', body: '{}' });
+  const synced = await action('sync');
+  assert.equal(taskPhase(synced.body.task), 'failed');
+  assert.equal(synced.body.task.error, 'Connection lost');
+  const reset = await action('execution/reset');
+  assert.equal(reset.response.status, 200);
+  assertIdleAfterError(reset.body.task);
+  const reloaded = new TaskStore(app.store.filePath);
+  await reloaded.init();
+  assertIdleAfterError(reloaded.get(task.id));
 });

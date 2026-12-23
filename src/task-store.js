@@ -7,6 +7,13 @@ import { normalizeRepeat, nextDueDate, todayJst } from './recurrence.js';
 
 const TASK_TYPE_VALUES = new Set(['action', 'waiting', 'hold']);
 
+// A stopped run can leave a reusable conversation. Preserve independent warnings.
+function clearUserCancellation(task) {
+  if (task.error !== 'Request cancelled by user' || task.status !== 'open') return;
+  if (task.executionStatus === 'failed') task.executionStatus = 'idle';
+  if (['idle', 'working', 'review'].includes(task.executionStatus)) task.error = '';
+}
+
 function editableSource(input, current) {
   const fields = [['sourceText', 'text', 4000], ['sourceUrl', 'url', 2000], ['sourceSpeaker', 'speaker', 120]];
   if (!current.source && !fields.some(([key]) => Object.hasOwn(input, key))) return {};
@@ -85,6 +92,7 @@ export function validateBackup(input) {
     if (task.notionPageId && (typeof task.notionPageId !== 'string' || !/^[a-f0-9]{32}$/i.test(task.notionPageId))) fail();
     for (const key of ['conversationMode', 'notionCreating']) if (task[key] !== undefined && typeof task[key] !== 'boolean') fail();
     Object.assign(task, editableFields(task, task));
+    clearUserCancellation(task);
     // Restore data, never restart an old agent run or auto-complete a task.
     if (['delegating', 'running', 'completing'].includes(taskPhase(task))) {
       Object.assign(task, phaseFields('review')); task.error = 'Importした実行中タスクです。会話の結果を確認してください';
@@ -122,7 +130,9 @@ export class TaskStore {
       if (!Array.isArray(parsed)) throw new Error('Task data must be an array');
       this.tasks = parsed.map(task => {
         if (Object.hasOwn(task, 'labels')) throw new Error('Unsupported field: labels');
-        return { ...validateTaskState(task), ...dateFields(task) };
+        validateTaskState(task);
+        clearUserCancellation(task);
+        return { ...task, ...dateFields(task) };
       });
     } catch (error) {
       if (error?.code !== 'ENOENT') throw error;
@@ -395,6 +405,7 @@ export class TaskStore {
         throw new Error('この状態では手動で変更できません');
       }
       Object.assign(task, phaseFields(status));
+      if (status === 'idle') task.error = '';
       delete task.completedAt;
       delete task.completionOriginPhase;
       task.updatedAt = new Date().toISOString();
@@ -426,6 +437,7 @@ export class TaskStore {
       validateTaskState({ ...task, ...updates });
       if (('targetDate' in updates && updates.targetDate !== task.targetDate) || ('repeat' in updates && JSON.stringify(updates.repeat) !== JSON.stringify(task.repeat))) delete task.repeatAnchor;
       Object.assign(task, updates, { updatedAt: new Date().toISOString() });
+      clearUserCancellation(task);
       updated = clone(task);
     });
     return updated;
